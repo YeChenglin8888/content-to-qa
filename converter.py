@@ -15,7 +15,7 @@ DEFAULT_EXTRACT_MODE = "extract"
 DEFAULT_QA_COUNT = 3
 DEFAULT_BATCH_SIZE = 4
 DEFAULT_MAX_BATCH_CHARS = 1800
-DEFAULT_MAX_TOKENS_EXTRACT = 2048
+DEFAULT_MAX_TOKENS_EXTRACT = 3072
 DEFAULT_MAX_TOKENS_REWRITE = 4096
 DEFAULT_TIMEOUT = 120
 DEFAULT_WORKERS = 6
@@ -23,21 +23,21 @@ DEFAULT_DISABLE_THINKING = True
 DEFAULT_RETRIES = 3
 
 SYSTEM_PROMPT_EXTRACT = (
-    '你是数据集构建专家。输入为JSON数组，每项含id、t(章节)、n(目标问答数)、s(带编号原句列表)。\n'
+    '你是数据集构建专家。输入为JSON数组，每项含id、t(章节)、n(参考问答数)、s(带编号原句列表)。\n'
     '严格只输出合法JSON对象，必须使用英文双引号"，禁止中文引号作为JSON引号，格式示例：\n'
     '{"0":[["问题1",[0]],["问题2",[1,2]]]}\n'
     '规则：\n'
-    '1.每项严格生成n个不同角度、自包含且不重复的问题(禁止用“上述/该段”等指代)；句数少于n时不同问题可复用同一句编号。\n'
+    '1.每项围绕n个左右生成不同角度、自包含且不重复的高质量问题(禁止用“上述/该段”等指代)；段落较长且要点丰富时可略多1~2个(最多不超过n+2个)；若内容信息量有限，宁缺毋滥，允许少于n个(纯过渡无实质内容可返回[])，严禁强行凑数或同义重复提问。\n'
     '2.答案必须只用s中的句编号数组表示(如[0,1])，绝不复写原文。\n'
     '3.禁止输出markdown代码块或任何多余文字。'
 )
 
 SYSTEM_PROMPT_REWRITE = (
-    '你是数据集构建专家。输入为JSON数组，每项含id、t(章节)、n(目标问答数)、c(正文)。\n'
+    '你是数据集构建专家。输入为JSON数组，每项含id、t(章节)、n(参考问答数)、c(正文)。\n'
     '严格只输出合法JSON对象，必须使用英文双引号"，禁止中文引号作为JSON引号，格式示例：\n'
     '{"0":[["问题1","答案1"]]}\n'
     '规则：\n'
-    '1.每项严格生成n个不同角度、自包含且不重复的问题(禁止用“上述/该段”等指代)。\n'
+    '1.每项围绕n个左右生成不同角度、自包含且不重复的高质量问题(禁止用“上述/该段”等指代)；段落较长且要点丰富时可略多1~2个(最多不超过n+2个)；若内容信息量有限，宁缺毋滥，允许少于n个(纯过渡无实质内容可返回[])，严禁强行凑数或同义重复提问。\n'
     '2.答案忠实摘取/精简原文c，禁止编造，顺手修正明显OCR错字。\n'
     '3.禁止输出markdown代码块或任何多余文字。'
 )
@@ -238,7 +238,8 @@ def call_llm_batch(
         sid = str(idx)
         expected_ids.append(sid)
         sents_map[sid] = sents
-        target_map[sid] = target_n
+        c_len = len(str(row.get("content", "") or "").strip())
+        target_map[sid] = target_n + 2 if c_len >= 400 else target_n + 1
         title = compact_title(row)
         if extract_mode == "extract":
             user_items.append({"id": sid, "t": title, "n": target_n, "s": [f"{i}:{s}" for i, s in enumerate(sents)]})
@@ -638,7 +639,7 @@ def main():
     parser.add_argument("--model", default=local_cfg.get("model") or DEFAULT_MODEL, help="模型名称")
     parser.add_argument("--api-key", default=local_cfg.get("api_key") or "", help="API Key（本地免 Key 可留空）")
     parser.add_argument("--mode", default=DEFAULT_EXTRACT_MODE, choices=["extract", "rewrite"], help="extract=原文抽取, rewrite=模型改写")
-    parser.add_argument("--qa-count", type=int, default=DEFAULT_QA_COUNT, help="每条目标问答数")
+    parser.add_argument("--qa-count", type=int, default=DEFAULT_QA_COUNT, help="每条参考问答数（默认围绕该数量生成，长段可略多1~2条）")
     parser.add_argument("--no-adaptive", action="store_true", help="关闭短段自动降档")
     parser.add_argument("--batch-size", type=int, default=DEFAULT_BATCH_SIZE, help="单次请求打包条数")
     parser.add_argument("--max-batch-chars", type=int, default=DEFAULT_MAX_BATCH_CHARS, help="单批最大字符数")

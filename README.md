@@ -121,7 +121,7 @@ python converter.py \
 | `--model` | 模型名称 | `your-model-name` | 目标模型 ID |
 | `--api-key` | API Key | 空 | 云端接口密钥；本地免鉴权服务留空即可 |
 | `--mode` | 生成模式 | `extract` | `extract`（句编号原文抽取）/ `rewrite`（模型改写） |
-| `--qa-count` | 每条问答数 | `3` | 每个 `content` 目标生成的问答对数量 |
+| `--qa-count` | 每条问答数 | `3` | 每个 `content` 的参考问答数（优先保证质量，信息有限时允许少于 n 条，长段最多 n+2 条） |
 | `--no-adaptive` | 短文本自适应 | 开启 | 默认开启：极短文本自动降为 1~2 条防重复凑数 |
 | `--batch-size` | 打包条数 | `4` | 单次请求最多打包的 `content` 条数 |
 | `--workers` | 并发数 | `6` | 并发工作线程数 |
