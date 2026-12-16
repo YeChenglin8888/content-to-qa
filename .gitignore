@@ -1,0 +1,30 @@
+# Private runtime config & credentials
+config.json
+.env
+.env.*
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Logs & temp files
+*.log
+*.tmp
+
+# User datasets & generated outputs
+*.jsonl
+*.txt
+*_qa/
+output/
+data/
+
+# Keep synthetic demo examples
+!examples/
+!examples/**
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
