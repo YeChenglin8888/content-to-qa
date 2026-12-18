@@ -1,17 +1,71 @@
 # content-to-qa
 
 <p align="center">
-  <strong>轻量、高并发、极省 Token 的非结构化 JSONL 批量转问答对（QA Pairs）工具</strong>
+  <strong>非结构化 JSONL 批量转问答对工具</strong><br>
+  <sub>High-Throughput, Token-Efficient JSONL to QA Pair Generator for LLM SFT &amp; RAG</sub>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Python-3.10%2B-blue.svg" alt="Python 3.10+">
   <img src="https://img.shields.io/badge/Dependencies-Zero%20(Stdlib%20Only)-brightgreen.svg" alt="Zero Dependencies">
   <img src="https://img.shields.io/badge/Interface-CLI%20%2B%20Tkinter%20GUI-orange.svg" alt="CLI + GUI">
+  <img src="https://img.shields.io/badge/Protocol-Anthropic%20%7C%20OpenAI-purple.svg" alt="Anthropic | OpenAI">
   <img src="https://img.shields.io/badge/License-MIT-lightgrey.svg" alt="MIT License">
 </p>
 
-`content-to-qa` 专为将教材、知识库、文档切片等非结构化 JSONL 数据批量转换为高质量、可溯源的问答对（`{"question", "answer", "source"}`）而设计。提供 **桌面图形界面（Tkinter）** 与 **命令行（CLI）** 两种使用方式，纯 Python 标准库实现，**零第三方依赖**，开箱即用。
+<p align="center">
+  <a href="#一键下载并部署到桌面windows">一键部署</a> ·
+  <a href="#核心特性">核心特性</a> ·
+  <a href="#项目目录结构">目录结构</a> ·
+  <a href="#输入与输出格式">输入输出</a> ·
+  <a href="#参数说明">参数说明</a> ·
+  <a href="#输出目录与断点续传机制">断点续传</a>
+</p>
+
+`content-to-qa` 专为将教材、知识库、文档切片等非结构化 JSONL 数据批量转换为高质量、可溯源的问答对（`{"question", "answer", "source"}`）而设计。纯 Python 标准库实现，**零第三方依赖**，提供 **Tkinter 桌面图形界面** 与 **命令行（CLI）** 两种方式，适合大模型微调（SFT）与检索增强生成（RAG）评测集构建。
+
+---
+
+## 一键下载并部署到桌面（Windows）
+
+> 前置要求：已安装 **Python 3.10+**（[官网下载](https://www.python.org/downloads/)），无需安装 Git 或任何第三方 pip 包。
+
+### 方式一：PowerShell 一行命令一键安装 + 创建桌面快捷方式（推荐）
+
+打开 Windows PowerShell，直接运行：
+
+```powershell
+irm https://raw.githubusercontent.com/YeChenglin8888/content-to-qa/main/scripts/install.ps1 | iex
+```
+
+如需自定义安装路径（例如安装到 D 盘 `D:\content-to-qa`）：
+
+```powershell
+$env:CONTENT_TO_QA_DIR="D:\content-to-qa"; irm https://raw.githubusercontent.com/YeChenglin8888/content-to-qa/main/scripts/install.ps1 | iex
+```
+
+脚本会自动完成：
+1. 检测 Python 3.10+ 环境；
+2. 拉取仓库（已装 Git 则 `git clone`，未装 Git 自动下载 GitHub ZIP 解压）；
+3. 在桌面自动创建 **「JSONL转问答对」** 快捷方式（无命令行黑框，双击即开 GUI）。
+
+### 方式二：手动下载 / Git Clone 后双击生成快捷方式
+
+```bash
+git clone https://github.com/YeChenglin8888/content-to-qa.git
+cd content-to-qa
+```
+
+- 双击 **`scripts\install-desktop-shortcut.bat`**：一键在桌面生成「JSONL转问答对」快捷方式；
+- 或直接双击 **`scripts\start-gui.bat`** / 运行 `python gui.py` 启动图形界面。
+
+### 方式三：作为 Python 包安装（可选）
+
+```bash
+pip install .
+content-to-qa-gui   # 启动图形界面
+content-to-qa --help # 查看命令行参数
+```
 
 ---
 
@@ -22,11 +76,39 @@
   - 本地按标点切句并编号，模型**仅输出「问题 + 句号索引」**（如 `[0, 1]`），不复写长段原文；
   - 程序本地拼回原句作为 `answer`，**100% 忠实原文、零幻觉**，输出 Token 消耗相比传统重写方式大幅降低；
   - 同时保留「模型改写（`rewrite`）」模式，适合需要模型顺手润色或修正 OCR 错别字的场景。
+- **质量优先的灵活数量控制**：围绕目标数量生成（信息丰富段落略多 `1~2` 条，稀疏片段宁缺毋滥允许少于目标数），自动同段去重。
 - **批量打包 + 单条自动兜底**：自动将多条文本按条数与字符上限打包成单次请求，平摊 System Prompt 成本；若某批解析异常或漏项，自动降级为单条重试。
 - **支持关闭思考链与 Prompt Caching**：可一键禁用推理模型的 `thinking` 输出，并为 Anthropic 系统提示词附加 `cache_control`，进一步压缩吞吐量。
 - **并发请求 + 严格按原序写入**：采用滑动窗口按序提交机制，后台多线程并发加速，写入 `qa.jsonl` 时严格保持与输入 `content` 一致的顺序，方便人工逐条排查核验。
 - **O(1) 追加式断点续传**：进度通过增量追加 `progress.log` 记录，万级以上大文件可随时暂停或中断续跑，无整文件重写 I/O 瓶颈。
 - **双协议兼容**：同时支持 **Anthropic**（`/v1/messages`）与 **OpenAI**（`/v1/chat/completions`）兼容接口，支持本地代理免 Key 或云端 API Key。
+
+---
+
+## 项目目录结构
+
+```text
+content-to-qa/
+├── README.md                          # 项目说明文档
+├── LICENSE                            # MIT 开源协议
+├── pyproject.toml                     # 包配置与命令行入口定义
+├── converter.py                       # 根目录命令行快捷入口
+├── gui.py                             # 根目录图形界面快捷入口
+├── src/
+│   └── content_to_qa/                 # 核心源码包
+│       ├── __init__.py                # 版本与本地配置路径解析
+│       ├── __main__.py                # python -m content_to_qa 入口
+│       ├── converter.py               # 并发批处理引擎、句编号抽取与按序提交
+│       └── gui.py                     # Tkinter 桌面图形界面
+├── scripts/                           # Windows 部署与快捷启动脚本
+│   ├── install.ps1                    # 一键下载部署并创建桌面快捷方式
+│   ├── install-desktop-shortcut.bat   # 本地双击创建桌面快捷方式
+│   └── start-gui.bat                  # 无黑框启动 GUI
+└── examples/                          # 合成示例数据
+    ├── sample_input.jsonl
+    └── sample_output/
+        └── qa.jsonl
+```
 
 ---
 
@@ -51,33 +133,7 @@
 
 ---
 
-## 快速开始
-
-### 环境要求
-
-- **Python 3.10+**（Windows 安装 Python 时自带 `tkinter`；无需安装任何额外依赖包）
-
-```bash
-git clone https://github.com/YeChenglin8888/content-to-qa.git
-cd content-to-qa
-```
-
-### 方式一：图形界面（推荐）
-
-```bash
-python gui.py
-```
-
-Windows 用户也可直接双击 `start-gui.bat` 无控制台黑框启动。
-
-界面支持配置：
-- 输入 JSONL/TXT 文件与输出目录
-- 接口协议（`anthropic` / `openai`）、接口地址、模型名称、API Key（本地免 Key 可留空）
-- 生成模式（`原文抽取` / `模型改写`）、每条问答数、打包条数、并发数、仅跑前 N 个 `content`
-- 开关选项：`短文本自适应`、`关闭思考链`、`断点续传`
-- 实时显示进度条、已生成问答数、请求次数、输入/输出 Token 消耗与预计剩余时间（ETA）
-
-### 方式二：命令行批处理
+## 命令行批处理示例
 
 **1. 先试跑前 10 个 `content` 验证效果：**
 
@@ -144,6 +200,14 @@ python converter.py \
 
 - **开启断点续传（默认）**：再次运行同一输出目录时，自动读取 `progress.log` 跳过已完成条目，仅补跑未完成或上次失败的条目，结果追加到 `qa.jsonl`。
 - **关闭断点续传（`--reset`）**：运行前清空 `qa.jsonl`、`progress.log` 与 `failed.jsonl`，适合修改模型或参数后从头重跑。
+
+---
+
+## 适用场景
+
+- **LLM 微调数据合成（SFT Dataset）**：将教材、行业手册、法规条文等结构化/半结构化切片转为高质量中文问答语料。
+- **RAG 检索与问答评测集（RAG Eval）**：以极低 Token 成本批量构建带 `source` 溯源路径的标准问答基准集。
+- **本地模型与代理适配**：开箱兼容 DeepSeek、Qwen、Claude、OpenAI、Ollama 及各类本地 OpenAI/Anthropic 协议映射。
 
 ---
 

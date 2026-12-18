@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "content-to-qa"
+version = "1.0.0"
+description = "High-throughput, token-efficient JSONL to QA pair generator for LLM SFT and RAG datasets (CLI + Tkinter GUI, zero third-party dependencies)"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+dependencies = []
+keywords = [
+  "jsonl",
+  "qa-generation",
+  "llm",
+  "sft",
+  "rag",
+  "synthetic-data",
+  "dataset",
+  "anthropic",
+  "openai",
+  "tkinter",
+  "chinese-nlp",
+]
+
+[project.urls]
+Homepage = "https://github.com/YeChenglin8888/content-to-qa"
+Repository = "https://github.com/YeChenglin8888/content-to-qa"
+Issues = "https://github.com/YeChenglin8888/content-to-qa/issues"
+
+[project.scripts]
+content-to-qa = "content_to_qa.converter:main"
+content-to-qa-gui = "content_to_qa.gui:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

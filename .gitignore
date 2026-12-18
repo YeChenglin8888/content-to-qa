@@ -3,10 +3,12 @@ config.json
 .env
 .env.*
 
-# Python cache
+# Python cache & packaging
 __pycache__/
 *.py[cod]
 *.egg-info/
+dist/
+build/
 
 # Logs & temp files
 *.log
