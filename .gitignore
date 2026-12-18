@@ -17,7 +17,7 @@ build/
 # User datasets & generated outputs
 *.jsonl
 *.txt
-*_qa/
+/*_qa/
 output/
 data/
 
